@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unique Number Game - Akishima PFI</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@400;700&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #050505;
+            overflow: hidden;
+            font-family: 'Shippori Mincho', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+
+        /* 16:9 Container */
+        #slide-container {
+            width: 100vw;
+            height: 56.25vw; /* 16:9 aspect ratio */
+            max-height: 100vh;
+            max-width: 177.78vh; 
+            background: radial-gradient(circle at 50% 30%, #1a1a1a 0%, #000000 100%);
+            position: relative;
+            box-shadow: 0 0 80px rgba(184, 134, 11, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 3vh 5vw;
+            box-sizing: border-box;
+            border: 1px solid #333;
+        }
+
+        /* Rich Texture Overlay */
+        #slide-container::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 4vw 4vw;
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Canvas for Particles */
+        #canvas-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Content Layer */
+        .content {
+            position: relative;
+            z-index: 10;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* --- Header Section --- */
+        header {
+            text-align: center;
+            position: relative;
+            padding-bottom: 2vh;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .event-name {
+            font-size: 2.2vh;
+            letter-spacing: 0.4em;
+            color: #aaa;
+            text-transform: uppercase;
+            margin-bottom: 1vh;
+            display: block;
+            text-shadow: 0 0 5px rgba(255,255,255,0.2);
+        }
+
+        h1 {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 7.5vh;
+            margin: 0;
+            background: linear-gradient(135deg, #bf953f, #fcf6ba 40%, #b38728 60%, #fbf5b7 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+            letter-spacing: 0.05em;
+            position: relative;
+            display: inline-block;
+        }
+        
+        /* Shimmer Effect on Title */
+        h1::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(120deg, transparent 0%, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%, transparent 100%);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: shineText 6s infinite linear;
+            pointer-events: none;
+        }
+
+        .subtitle {
+            font-family: 'Cinzel', serif;
+            color: #d4af37;
+            font-size: 2vh;
+            letter-spacing: 0.6em;
+            margin-top: 0.5vh;
+        }
+
+        /* --- Main Area --- */
+        .main-area {
+            display: flex;
+            flex: 1;
+            gap: 3vw;
+            padding: 3vh 0;
+            align-items: stretch;
+        }
+
+        /* Left Column: Core Rule */
+        .rule-box {
+            flex: 1;
+            background: rgba(10, 10, 10, 0.7);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 4px;
+            padding: 3vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Corner Accents */
+        .corner {
+            position: absolute;
+            width: 2vh; height: 2vh;
+            border-color: #d4af37;
+            border-style: solid;
+            transition: all 0.3s ease;
+        }
+        .tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+        .tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+        .bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+        .br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+        .big-number {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 11vh;
+            color: #fff;
+            background: linear-gradient(to bottom, #fff 20%, #aaa 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin: 1vh 0;
+            filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.3));
+        }
+
+        .rule-desc {
+            font-size: 2.6vh;
+            line-height: 1.6;
+            color: #e0e0e0;
+        }
+        
+        .highlight {
+            color: #ffd700;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+        }
+
+        .rule-note {
+            margin-top: 2.5vh;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1vh 2vh;
+            border-radius: 4px;
+            border-left: 3px solid #ff4d4d;
+        }
+        .rule-note-text {
+            font-size: 2vh;
+            color: #ff9999;
+            display: flex;
+            align-items: center;
+            gap: 1vh;
+        }
+        .handwrite-example {
+            font-family: sans-serif;
+            border-bottom: 2px solid #fff;
+            padding: 0 5px;
+            display: inline-block;
+            line-height: 1;
+        }
+
+        /* Right Column: Flow */
+        .flow-box {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2.5vh;
+        }
+
+        .step {
+            position: relative;
+            padding: 2vh 2vh 2vh 3vh;
+            background: linear-gradient(90deg, rgba(212, 175, 55, 0.15) 0%, transparent 100%);
+            border-left: 4px solid #d4af37;
+            opacity: 0;
+            transform: translateX(30px);
+            animation: slideIn 0.8s cubic-bezier(0.2, 1, 0.3, 1) forwards;
+        }
+
+        .step:nth-child(1) { animation-delay: 0.3s; }
+        .step:nth-child(2) { animation-delay: 0.6s; }
+        .step:nth-child(3) { animation-delay: 0.9s; }
+
+        .step::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 1px;
+            background: linear-gradient(90deg, rgba(212, 175, 55, 0.3), transparent);
+        }
+
+        .step-title {
+            font-family: 'Cinzel', serif;
+            font-size: 3vh;
+            color: #d4af37;
+            display: flex;
+            align-items: center;
+            gap: 1.5vh;
+            margin-bottom: 0.5vh;
+        }
+        
+        .step-icon {
+            font-size: 2.5vh;
+            opacity: 0.8;
+        }
+
+        .step-desc {
+            font-size: 2.2vh;
+            color: #ccc;
+            padding-left: 0.5vh;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding-top: 1vh;
+        }
+        
+        .winner-box {
+            display: inline-block;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1vh 4vw;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 50px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .winner-text {
+            font-family: 'Cinzel', serif;
+            font-size: 2.5vh;
+            color: #fff;
+            letter-spacing: 0.2em;
+        }
+        
+        .winner-count {
+            font-size: 3.5vh;
+            color: #d4af37;
+            font-weight: bold;
+            margin: 0 0.5vw;
+            vertical-align: middle;
+        }
+
+        /* --- Animations --- */
+        @keyframes shineText {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        /* Flashing alert for duplicates */
+        @keyframes alertPulse {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; text-shadow: 0 0 15px rgba(255, 77, 77, 0.8); }
+        }
+        
+        .alert-text {
+            color: #ff6b6b;
+            font-weight: bold;
+            animation: alertPulse 3s infinite;
+        }
+
+    </style>
+</head>
+<body>
+    <div id="slide-container">
+        <canvas id="canvas-bg"></canvas>
+
+        <div class="content">
+            <!-- Header -->
+            <header>
+                <span class="event-name">昭島国際法務PFI忘年会</span>
+                <h1>THE UNIQUE NUMBER</h1>
+                <div class="subtitle">STRATEGIC BATTLE ROYAL</div>
+            </header>
+
+            <!-- Main Content -->
+            <div class="main-area">
+                
+                <!-- Left: Rules -->
+                <div class="rule-box">
+                    <div class="corner tl"></div><div class="corner tr"></div>
+                    <div class="corner bl"></div><div class="corner br"></div>
+
+                    <div class="rule-desc">書く数字は</div>
+                    <div class="big-number">1 〜 10</div>
+                    <div class="rule-desc">
+                        他人と被らずに<br>
+                        <span class="highlight">一番大きな数字</span><br>
+                        を書いた人が勝利
+                    </div>
+                    <div style="margin-top: 2vh; font-size: 2vh;" class="alert-text">
+                        ⚠ 被ったら即失格
+                    </div>
+
+                    <!-- Handwriting Note -->
+                    <div class="rule-note">
+                        <div class="rule-note-text">
+                            <span>お願い：</span>
+                            <span class="handwrite-example"><u>6</u></span>
+                            <span>や</span>
+                            <span class="handwrite-example"><u>9</u></span>
+                            <span>には下線を</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Flow -->
+                <div class="flow-box">
+                    <div class="step">
+                        <div class="step-title"><span class="step-icon">I.</span> MAIN GAME</div>
+                        <div class="step-desc">グループ全員で一斉勝負。<br>上位5名が決まれば即終了。</div>
+                    </div>
+                    
+                    <div class="step">
+                        <div class="step-title"><span class="step-icon">II.</span> REVIVAL</div>
+                        <div class="step-desc">決まらなければ敗者復活戦。<br>残りの枠をかけて敗者のみで再戦。</div>
+                    </div>
+                    
+                    <div class="step">
+                        <div class="step-title"><span class="step-icon">III.</span> SUDDEN DEATH</div>
+                        <div class="step-desc">それでも決まらない最後の1枠は、<br>運命のジャンケンで決着。</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+                <div class="winner-box">
+                    <span class="winner-text">WINNERS: TOP <span class="winner-count">5</span> PLAYERS</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Rich Particle System
+         * Creates a "floating gold dust" effect with varying sizes and focus
+         */
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+        
+        // Particle Configuration
+        const PARTICLE_COUNT = 100;
+        const COLORS = ['rgba(212, 175, 55, ', 'rgba(255, 223, 0, ', 'rgba(255, 255, 255, '];
+
+        function resize() {
+            // Get container dimensions, not window
+            const container = document.getElementById('slide-container');
+            width = canvas.width = container.offsetWidth;
+            height = canvas.height = container.offsetHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset(true);
+            }
+
+            reset(initial = false) {
+                this.x = Math.random() * width;
+                this.y = initial ? Math.random() * height : height + 10;
+                this.vx = (Math.random() - 0.5) * 0.2; // Subtle horizontal movement
+                this.vy = -Math.random() * 0.5 - 0.1;  // Always float up slowly
+                this.size = Math.random() * 2.5;
+                this.baseAlpha = Math.random() * 0.4 + 0.1;
+                this.alpha = this.baseAlpha;
+                this.phase = Math.random() * Math.PI * 2;
+                this.colorPrefix = COLORS[Math.floor(Math.random() * COLORS.length)];
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // Twinkle effect
+                this.phase += 0.05;
+                this.alpha = this.baseAlpha + Math.sin(this.phase) * 0.1;
+
+                // Reset if out of bounds
+                if (this.y < -10 || this.x < -10 || this.x > width + 10) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                // Soft glow effect
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 2);
+                gradient.addColorStop(0, this.colorPrefix + this.alpha + ')');
+                gradient.addColorStop(1, this.colorPrefix + '0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.arc(this.x, this.y, this.size * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            resize();
+            particles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw particles
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            resize();
+            initParticles();
+        });
+
+        // Initialize
+        initParticles();
+        animate();
+    </script>
+</body>
+</html>
+
